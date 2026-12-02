@@ -1,0 +1,211 @@
+opt:
+  accelerator: auto
+  checkpoint:
+    mode: max
+    monitor: metrics/average/psnr
+    save_last: true
+    save_top_k: 2
+  datasets:
+    train:
+      batch_size_per_gpu: 2
+      dataset_enlarge_ratio: 1
+      fused_datasets:
+      - datadir: /root/autodl-tmp/sirs/train/real
+        enable_transforms: true
+        name: real-dataset
+        ratio: 0.2
+        type: DSRTestDataset
+      - datadir: /root/autodl-tmp/sirs/train/nature
+        enable_transforms: true
+        name: nature-dataset
+        ratio: 0.2
+        type: DSRTestDataset
+      - datadir: /root/autodl-tmp/sirs/train/VOCdevkit/VOC2012/PNGImages
+        enable_transforms: true
+        fns: /root/autodl-tmp/sirs/train/VOC2012_224_train_png.txt
+        name: syn-dataset
+        ratio: 0.6
+        size: null
+        type: DSRDataset
+      io_backend:
+        type: disk
+      name: general-dataset
+      num_worker_per_gpu: 4
+      prefetch_mode: null
+      type: FusionDataset
+      use_shuffle: true
+    val_datasets:
+    - batch_size_per_gpu: 1
+      datadir: /root/autodl-tmp/sirs/test/real20_420
+      io_backend:
+        type: disk
+      mode: eval
+      name: Real20
+      num_worker_per_gpu: 4
+      type: DSRTestDataset
+      use_shuffle: false
+    - batch_size_per_gpu: 1
+      datadir: /root/autodl-tmp/sirs/test/SIR2/SolidObjectDataset
+      io_backend:
+        type: disk
+      mode: eval
+      name: SIR2-Objects
+      num_worker_per_gpu: 4
+      type: DSRTestDataset
+      use_shuffle: false
+    - batch_size_per_gpu: 1
+      datadir: /root/autodl-tmp/sirs/test/SIR2/PostcardDataset
+      io_backend:
+        type: disk
+      mode: eval
+      name: SIR2-PostCard
+      num_worker_per_gpu: 4
+      type: DSRTestDataset
+      use_shuffle: false
+    - batch_size_per_gpu: 1
+      datadir: /root/autodl-tmp/sirs/test/SIR2/WildSceneDataset
+      io_backend:
+        type: disk
+      mode: eval
+      name: SIR2-Wild
+      num_worker_per_gpu: 4
+      type: DSRTestDataset
+      use_shuffle: false
+    - batch_size_per_gpu: 1
+      datadir: /root/autodl-tmp/sirs/test/Nature
+      io_backend:
+        type: disk
+      mode: eval
+      name: Nature
+      num_worker_per_gpu: 4
+      type: DSRTestDataset
+      use_shuffle: false
+  lightning:
+    accumulate_grad_batches: 1
+    deterministic: false
+    gradient_clip_val: 1.0
+    max_epochs: 40
+    num_sanity_val_steps: 2
+    profiler: 'null'
+    strategy: auto
+  log_every_n_steps: 50
+  logger:
+    tensorboard:
+      flush_secs: 5
+      max_queue: 10
+    wandb:
+      enable: false
+      project: xreflection
+  manual_seed: 42
+  model_type: RDNetModel
+  name: train_sirs_rdnet_pro
+  network_g:
+    channels:
+    - 64
+    - 128
+    - 256
+    - 512
+    drop_path: 0.1
+    head_init_scale: null
+    inter_supv: true
+    kernel_size: 3
+    layers:
+    - 2
+    - 2
+    - 4
+    - 2
+    loss_col: 4
+    num_classes: 1000
+    num_subnet: 4
+    pretrained_models:
+      base_network: /root/autodl-tmp/focal.pth
+      cls_model: /root/autodl-tmp/cls_model.pth
+    save_memory: true
+    type: RDNetPro
+    use_cross_interaction: true
+    use_fft_refine: true
+    use_multiscale_film: true
+  num_gpu: auto
+  path:
+    experiments_root: /root/autodl-tmp/experiments
+    log: /root/autodl-tmp/experiments/train_sirs_rdnet_pro/logs
+    param_key_g: params
+    pretrain_network_g: null
+    resume_state: null
+    strict_load_g: false
+    visualization: /root/autodl-tmp/experiments/train_sirs_rdnet_pro/visualization
+  precision: 32-true
+  test_only: false
+  train:
+    ema:
+      decay: 0.999
+      enable: true
+      update_interval: 1
+      use_for_test: true
+      use_for_val: true
+    exclu_opt:
+      eps: 1.0e-06
+      level: 3
+      loss_weight: 0.2
+      type: ExclusionLoss
+    fft_opt:
+      loss_weight: 0.1
+      type: FFTLoss
+    grad_opt:
+      loss_weight: 1.0
+      type: GradientLoss
+    optim_g:
+      baseball_lr: 0.0001
+      betas:
+      - 0.9
+      - 0.99
+      other_lr: 0.0002
+      type: AdamW
+      weight_decay: 0.0001
+    perceptual_opt:
+      criterion: l1
+      layer_weights:
+        conv1_2: 0.1
+        conv2_2: 0.1
+        conv3_4: 1.0
+        conv4_4: 1.0
+        conv5_4: 1.0
+      perceptual_weight: 0.5
+      range_norm: false
+      style_weight: 0.0
+      type: PerceptualLoss
+      use_input_norm: true
+      vgg_type: vgg19
+    pixel_opt:
+      eps: 1.0e-06
+      loss_weight: 1.0
+      reduction: mean
+      type: CharbonnierLoss
+    recons_opt:
+      edge_weight: 0.1
+      eps: 1.0e-06
+      loss_weight: 0.5
+      type: PhysicsReconsLoss
+    scheduler:
+      T_max: 40
+      eta_min: 1.0e-06
+      type: CosineAnnealingLR
+    ssim_opt:
+      loss_weight: 0.2
+      type: SSIMLoss
+    warmup:
+      apply_to_all_params: true
+      enable: true
+      initial_lr_factor: 0.1
+      verbose: false
+      warmup_epochs: 2
+  val:
+    metrics:
+      psnr:
+        type: calculate_psnr
+      ssim:
+        type: calculate_ssim
+    save_img: true
+    save_img_top_n: 5
+    use_tta: false
+  val_check_interval: 0.25
